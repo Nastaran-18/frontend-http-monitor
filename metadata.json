@@ -1,0 +1,6 @@
+{
+  "name": "HTTP Monitor Dashboard",
+  "description": "Vanilla HTML, CSS, and JavaScript dashboard for monitoring HTTP endpoints against the OpenAPI 3.0.3 http-monitor.yaml contract.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

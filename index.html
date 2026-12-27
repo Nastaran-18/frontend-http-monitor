@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HTTP Monitor Dashboard</title>
+    <meta
+      name="description"
+      content="Vanilla HTML, CSS, and JavaScript dashboard for monitoring HTTP endpoints against the OpenAPI 3.0.3 http-monitor.yaml contract."
+    />
+    <meta property="og:title" content="HTTP Monitor Dashboard" />
+    <meta
+      property="og:description"
+      content="Vanilla HTML, CSS, and JavaScript dashboard for monitoring HTTP endpoints against the OpenAPI 3.0.3 http-monitor.yaml contract."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Toast / transient status notification region -->
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- =================================================================== -->
+    <!-- AUTHENTICATION VIEW (Sign In & Register)                            -->
+    <!-- =================================================================== -->
+    <div id="auth-view" class="auth-shell">
+      <div class="auth-grid">
+        <section class="auth-intro" aria-label="Workspace introduction">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </span>
+            <span class="brand-name">HTTP Monitor</span>
+          </div>
+
+          <h1 class="auth-headline">Track endpoint uptime, UTC daily checks, and failure alerts.</h1>
+          <p class="auth-description">
+            Built with pure HTML, CSS, and JavaScript using the browser Fetch API against the shared OpenAPI 3.0.3 monitoring contract.
+          </p>
+
+          <div class="auth-server-panel">
+            <div class="panel-header-row">
+              <span class="field-heading">API Server Base URL</span>
+              <span id="auth-server-label" class="mono-meta"></span>
+            </div>
+
+            <div class="server-presets" role="group" aria-label="Quick server presets">
+              <button type="button" class="preset-btn" data-preset-url="/api/mock">Built-in Mock</button>
+              <button type="button" class="preset-btn" data-preset-url="http://localhost:4010">Prism :4010</button>
+              <button type="button" class="preset-btn" data-preset-url="http://localhost:8080">Go Backend :8080</button>
+            </div>
+
+            <form id="auth-server-form" class="inline-form" novalidate>
+              <label for="auth-server-input" class="sr-only">Custom server base URL</label>
+              <input
+                id="auth-server-input"
+                type="text"
+                class="text-input mono-input"
+                placeholder="/api/mock or http://localhost:4010"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+            </form>
+            <p id="auth-server-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="auth-demo-note">
+            <div class="demo-note-text">
+              <strong>Sample account (mock server)</strong>
+              <span class="mono-meta">demo_user · example-password</span>
+            </div>
+            <button type="button" id="fill-demo-btn" class="btn btn-ghost btn-sm">Fill credentials</button>
+          </div>
+        </section>
+
+        <section class="auth-card" aria-label="Account authentication">
+          <div class="segmented-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              id="tab-login"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-login"
+              class="tab-btn active"
+            >
+              Sign In
+            </button>
+            <button
+              id="tab-register"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-register"
+              class="tab-btn"
+            >
+              Register
+            </button>
+          </div>
+
+          <div id="auth-banner" class="notice" role="status" hidden></div>
+
+          <!-- Login Form (POST /login) -->
+          <form id="panel-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+            <div class="form-group">
+              <label for="login-username" class="form-label">Username</label>
+              <input
+                id="login-username"
+                name="username"
+                type="text"
+                class="text-input"
+                placeholder="demo_user"
+                autocomplete="username"
+                required
+              />
+              <p id="login-username-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="login-password" class="form-label">Password</label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                class="text-input"
+                placeholder="At least 8 characters"
+                autocomplete="current-password"
+                required
+              />
+              <p id="login-password-error" class="field-error" hidden></p>
+            </div>
+
+            <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+              Sign In
+            </button>
+          </form>
+
+          <!-- Register Form (POST /users) -->
+          <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
+            <div class="form-group">
+              <label for="register-username" class="form-label">Username</label>
+              <input
+                id="register-username"
+                name="username"
+                type="text"
+                class="text-input"
+                placeholder="letters, digits, or _"
+                autocomplete="username"
+                required
+              />
+              <p class="field-hint">3–32 characters, case-sensitive (a–z, A–Z, 0–9, _).</p>
+              <p id="register-username-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="register-password" class="form-label">Password</label>
+              <input
+                id="register-password"
+                name="password"
+                type="password"
+                class="text-input"
+                placeholder="8–64 characters"
+                autocomplete="new-password"
+                required
+              />
+              <p class="field-hint">Must be between 8 and 64 characters.</p>
+              <p id="register-password-error" class="field-error" hidden></p>
+            </div>
+
+            <button id="register-submit" type="submit" class="btn btn-primary btn-full">
+              Create Account
+            </button>
+          </form>
+
+          <p class="auth-footnote">
+            Session token is kept in memory only and cleared automatically on sign out or any 401 response.
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- DASHBOARD SHELL                                                     -->
+    <!-- =================================================================== -->
+    <div id="dashboard-view" class="app-shell" hidden>
+      <!-- Sidebar Backdrop (mobile only) -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+      <!-- Navigation Sidebar -->
+      <aside id="app-sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-top">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </span>
+            <span class="brand-name">HTTP Monitor</span>
+          </div>
+          <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item active" data-view="endpoints">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>Endpoints</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="statistics">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Daily Statistics</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="alerts">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Alerts</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="server">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+              <line x1="6" y1="6" x2="6.01" y2="6"></line>
+              <line x1="6" y1="18" x2="6.01" y2="18"></line>
+            </svg>
+            <span>Server Config</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="quota-block">
+            <div class="quota-label-row">
+              <span>URL Quota</span>
+              <span id="sidebar-quota-text" class="mono-num">0 / 20</span>
+            </div>
+            <div class="quota-track" aria-hidden="true">
+              <div id="sidebar-quota-fill" class="quota-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="account-row">
+            <div class="account-info">
+              <span id="sidebar-username" class="account-name">—</span>
+              <span id="sidebar-server-hint" class="account-sub mono-meta">/api/mock</span>
+            </div>
+            <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="main-column">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" id="sidebar-open-btn" class="icon-btn mobile-only" aria-label="Open navigation">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <h1 id="page-title" class="page-title">Endpoints</h1>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" id="topbar-refresh-btn" class="btn btn-secondary btn-sm">
+              Refresh
+            </button>
+            <button type="button" id="topbar-add-btn" class="btn btn-primary btn-sm">
+              Add URL
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" class="content-area">
+          <!-- Global action notice -->
+          <div id="dashboard-banner" class="notice" role="status" hidden></div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- VIEW 1: ENDPOINTS (GET /urls, POST /urls, PATCH /urls/{id})     -->
+          <!-- --------------------------------------------------------------- -->
+          <section id="view-endpoints" class="view-section" aria-labelledby="page-title">
+            <div class="kpi-strip" aria-label="Endpoint status summary">
+              <div class="kpi-cell">
+                <span class="kpi-label">Total Endpoints</span>
+                <span id="kpi-total" class="kpi-value mono-num">0</span>
+                <span class="kpi-sub">Max 20 per account</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Up</span>
+                <span id="kpi-up" class="kpi-value mono-num text-up">0</span>
+                <span class="kpi-sub">Responding normally</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Down</span>
+                <span id="kpi-down" class="kpi-value mono-num text-down">0</span>
+                <span class="kpi-sub">Failing checks</span>
+              </div>
+              <div class="kpi-cell">
+                <span class="kpi-label">Pending</span>
+                <span id="kpi-pending" class="kpi-value mono-num text-pending">0</span>
+                <span class="kpi-sub">Awaiting first check</span>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <label for="url-search-input" class="sr-only">Search endpoints</label>
+                <input
+                  id="url-search-input"
+                  type="search"
+                  class="text-input search-input"
+                  placeholder="Filter by URL or ID..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="segmented-filter" role="group" aria-label="Filter endpoints by status">
+                <button type="button" class="filter-btn active" data-filter="all">All</button>
+                <button type="button" class="filter-btn" data-filter="up">Up</button>
+                <button type="button" class="filter-btn" data-filter="down">Down</button>
+                <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+              </div>
+            </div>
+
+            <div class="surface-panel table-panel">
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Endpoint URL</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" class="num-col">Interval</th>
+                      <th scope="col" class="num-col">Threshold</th>
+                      <th scope="col" class="num-col">Last Code</th>
+                      <th scope="col">Last Checked (UTC)</th>
+                      <th scope="col" class="num-col">Failures</th>
+                      <th scope="col" class="actions-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="urls-table-body"></tbody>
+                </table>
+              </div>
+
+              <div id="urls-loading-state" class="state-box" hidden>
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+              </div>
+
+              <div id="urls-error-state" class="state-box" hidden>
+                <p id="urls-error-text" class="state-title">Could not load endpoints.</p>
+                <button type="button" id="urls-retry-btn" class="btn btn-secondary btn-sm">Try Again</button>
+              </div>
+
+              <div id="urls-empty-state" class="state-box" hidden>
+                <p class="state-title">No endpoints registered yet</p>
+                <p class="state-copy">Add an HTTP or HTTPS URL to monitor its status, daily statistics, and consecutive failure alerts.</p>
+                <button type="button" id="empty-add-btn" class="btn btn-primary btn-sm">Add First URL</button>
+              </div>
+
+              <div id="urls-filter-empty" class="state-box" hidden>
+                <p class="state-title">No endpoints match this filter</p>
+                <button type="button" id="clear-filter-btn" class="btn btn-secondary btn-sm">Clear Filter</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- VIEW 2: DAILY STATISTICS (GET /urls/{id}/statistics?date=...)   -->
+          <!-- --------------------------------------------------------------- -->
+          <section id="view-statistics" class="view-section" aria-label="Daily statistics" hidden>
+            <div class="surface-panel controls-panel">
+              <form id="stats-form" class="controls-grid" novalidate>
+                <div class="form-group">
+                  <label for="stats-url-select" class="form-label">Endpoint</label>
+                  <select id="stats-url-select" class="select-input"></select>
+                </div>
+
+                <div class="form-group">
+                  <label for="stats-date-input" class="form-label">UTC Date (YYYY-MM-DD)</label>
+                  <input id="stats-date-input" type="date" class="text-input mono-input" required />
+                </div>
+
+                <div class="controls-submit">
+                  <button type="submit" id="stats-load-btn" class="btn btn-primary">Load Statistics</button>
+                </div>
+              </form>
+
+              <div class="quick-dates">
+                <span class="field-hint">UTC shortcuts:</span>
+                <button type="button" class="link-btn" data-date-preset="today">Today</button>
+                <span class="sep" aria-hidden="true">·</span>
+                <button type="button" class="link-btn" data-date-preset="yesterday">Yesterday</button>
+                <span class="sep" aria-hidden="true">·</span>
+                <button type="button" class="link-btn" data-date-preset="2026-12-05">2026-12-05</button>
+              </div>
+              <p id="stats-form-error" class="field-error" hidden></p>
+            </div>
+
+            <div id="stats-no-urls" class="surface-panel state-box" hidden>
+              <p class="state-title">No endpoints available</p>
+              <p class="state-copy">Register an endpoint first to inspect its UTC daily statistics.</p>
+              <button type="button" class="btn btn-primary btn-sm" data-open-add>Add URL</button>
+            </div>
+
+            <div id="stats-content" hidden>
+              <div id="stats-loading" class="surface-panel state-box" hidden>
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+              </div>
+
+              <div id="stats-error" class="surface-panel state-box" hidden>
+                <p id="stats-error-text" class="state-title">Could not load statistics.</p>
+              </div>
+
+              <div id="stats-data" hidden>
+                <div class="stats-meta-row">
+                  <span id="stats-meta-url" class="mono-meta"></span>
+                  <span class="sep" aria-hidden="true">·</span>
+                  <span id="stats-meta-date" class="mono-meta"></span>
+                  <span class="sep" aria-hidden="true">·</span>
+                  <span class="muted-meta">UTC day boundaries</span>
+                </div>
+
+                <div class="kpi-strip three-col">
+                  <div class="kpi-cell">
+                    <span class="kpi-label">Total Checks</span>
+                    <span id="stats-total" class="kpi-value mono-num">0</span>
+                    <span class="kpi-sub">Completed checks in UTC day</span>
+                  </div>
+                  <div class="kpi-cell">
+                    <span class="kpi-label">Successful Checks</span>
+                    <span id="stats-success" class="kpi-value mono-num text-up">0</span>
+                    <span id="stats-success-pct" class="kpi-sub mono-num">0.0%</span>
+                  </div>
+                  <div class="kpi-cell">
+                    <span class="kpi-label">Failed Checks</span>
+                    <span id="stats-failed" class="kpi-value mono-num text-down">0</span>
+                    <span id="stats-failed-pct" class="kpi-sub mono-num">0.0%</span>
+                  </div>
+                </div>
+
+                <div class="surface-panel chart-panel">
+                  <div class="chart-header">
+                    <h2 class="section-heading">Successful vs Failed Comparison</h2>
+                    <div class="chart-legend" aria-hidden="true">
+                      <span class="legend-item"><span class="legend-swatch swatch-up"></span>Successful</span>
+                      <span class="legend-item"><span class="legend-swatch swatch-down"></span>Failed</span>
+                    </div>
+                  </div>
+
+                  <div id="stats-zero-state" class="zero-chart-box" hidden>
+                    <div class="stacked-track empty-track" aria-hidden="true"></div>
+                    <p class="state-title">No checks recorded for this UTC day</p>
+                    <p class="state-copy">All counts are zero (0 total, 0 successful, 0 failed). Try another UTC date or select a different endpoint.</p>
+                  </div>
+
+                  <div id="stats-chart-visuals" hidden>
+                    <!-- Proportional horizontal stacked bar (pure CSS) -->
+                    <div class="stacked-chart-block">
+                      <div class="stacked-track" role="img" id="stats-stacked-label" aria-label="Distribution of successful and failed checks">
+                        <div id="bar-stacked-success" class="stacked-seg seg-up" style="width: 0%"></div>
+                        <div id="bar-stacked-failed" class="stacked-seg seg-down" style="width: 0%"></div>
+                      </div>
+                      <div class="stacked-caption">
+                        <span id="caption-success" class="mono-num text-up">0 successful</span>
+                        <span id="caption-failed" class="mono-num text-down">0 failed</span>
+                      </div>
+                    </div>
+
+                    <!-- Side-by-side vertical bar comparison (pure CSS) -->
+                    <div class="vertical-bars-grid" aria-hidden="true">
+                      <div class="vbar-column">
+                        <span id="vbar-success-val" class="vbar-value mono-num">0</span>
+                        <div class="vbar-stage">
+                          <div id="vbar-success-fill" class="vbar-fill seg-up" style="height: 0%"></div>
+                        </div>
+                        <span class="vbar-label">Successful</span>
+                      </div>
+
+                      <div class="vbar-column">
+                        <span id="vbar-failed-val" class="vbar-value mono-num">0</span>
+                        <div class="vbar-stage">
+                          <div id="vbar-failed-fill" class="vbar-fill seg-down" style="height: 0%"></div>
+                        </div>
+                        <span class="vbar-label">Failed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- VIEW 3: ALERTS (GET /urls/{id}/alerts)                          -->
+          <!-- --------------------------------------------------------------- -->
+          <section id="view-alerts" class="view-section" aria-label="Endpoint alerts" hidden>
+            <div class="surface-panel controls-panel">
+              <div class="controls-grid alerts-controls">
+                <div class="form-group">
+                  <label for="alerts-url-select" class="form-label">Endpoint</label>
+                  <select id="alerts-url-select" class="select-input"></select>
+                </div>
+
+                <div class="controls-submit">
+                  <button type="button" id="alerts-refresh-btn" class="btn btn-primary">Refresh Alerts</button>
+                </div>
+              </div>
+              <p class="field-hint">
+                Failure detection and alert creation are performed server-side. Alerts are ordered newest first.
+              </p>
+            </div>
+
+            <div id="alerts-no-urls" class="surface-panel state-box" hidden>
+              <p class="state-title">No endpoints available</p>
+              <p class="state-copy">Register an endpoint first to review alerts triggered for it.</p>
+              <button type="button" class="btn btn-primary btn-sm" data-open-add>Add URL</button>
+            </div>
+
+            <div id="alerts-content" hidden>
+              <div class="surface-panel table-panel">
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Alert ID</th>
+                        <th scope="col">Triggered At (UTC)</th>
+                        <th scope="col" class="num-col">Recorded Failures</th>
+                        <th scope="col" class="num-col">Threshold at Alert</th>
+                        <th scope="col">Summary</th>
+                      </tr>
+                    </thead>
+                    <tbody id="alerts-table-body"></tbody>
+                  </table>
+                </div>
+
+                <div id="alerts-loading" class="state-box" hidden>
+                  <div class="skeleton-row"></div>
+                  <div class="skeleton-row"></div>
+                </div>
+
+                <div id="alerts-error" class="state-box" hidden>
+                  <p id="alerts-error-text" class="state-title">Could not load alerts.</p>
+                </div>
+
+                <div id="alerts-empty" class="state-box" hidden>
+                  <p class="state-title">No alerts recorded for this endpoint</p>
+                  <p class="state-copy">Alerts appear here when consecutive failed checks exceed the endpoint's configured threshold.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- VIEW 4: SERVER CONFIG                                           -->
+          <!-- --------------------------------------------------------------- -->
+          <section id="view-server" class="view-section" aria-label="Server configuration" hidden>
+            <div class="config-grid">
+              <div class="surface-panel config-panel">
+                <h2 class="section-heading">API Base URL</h2>
+                <p class="state-copy">
+                  Switch between the built-in preview mock server, a local Prism mock server, or the Go backend without changing frontend logic.
+                </p>
+
+                <div class="server-presets" role="group" aria-label="Dashboard server presets">
+                  <button type="button" class="preset-btn" data-preset-url="/api/mock">Built-in Mock (/api/mock)</button>
+                  <button type="button" class="preset-btn" data-preset-url="http://localhost:4010">Prism Mock (localhost:4010)</button>
+                  <button type="button" class="preset-btn" data-preset-url="http://localhost:8080">Go Backend (localhost:8080)</button>
+                </div>
+
+                <form id="dash-server-form" class="form-stack" novalidate>
+                  <div class="form-group">
+                    <label for="dash-server-input" class="form-label">Active Base URL</label>
+                    <input
+                      id="dash-server-input"
+                      type="text"
+                      class="text-input mono-input"
+                      placeholder="/api/mock or http://localhost:4010"
+                      spellcheck="false"
+                    />
+                    <p id="dash-server-error" class="field-error" hidden></p>
+                  </div>
+                  <div class="form-actions-inline">
+                    <button type="submit" class="btn btn-primary btn-sm">Save Base URL</button>
+                  </div>
+                </form>
+
+                <div class="notice notice-neutral">
+                  <strong>Note on changing servers:</strong> Because sessions belong to the server that issued them, switching the base URL clears your in-memory token and returns you to the Sign In screen.
+                </div>
+              </div>
+
+              <div class="surface-panel config-panel">
+                <h2 class="section-heading">Last API Request</h2>
+                <p class="state-copy">
+                  Details of the most recent HTTP request sent by the dashboard via the Fetch API.
+                </p>
+
+                <dl class="detail-list">
+                  <div class="detail-row">
+                    <dt>Method</dt>
+                    <dd id="last-req-method" class="mono-num">—</dd>
+                  </div>
+                  <div class="detail-row">
+                    <dt>Endpoint</dt>
+                    <dd id="last-req-url" class="mono-num break-all">—</dd>
+                  </div>
+                  <div class="detail-row">
+                    <dt>HTTP Status</dt>
+                    <dd id="last-req-status" class="mono-num">—</dd>
+                  </div>
+                  <div class="detail-row">
+                    <dt>Timestamp (UTC)</dt>
+                    <dd id="last-req-time" class="mono-num">—</dd>
+                  </div>
+                </dl>
+
+                <div class="divider-top">
+                  <h3 class="subsection-heading">Run Prism Locally</h3>
+                  <pre class="code-snippet"><code>npx @stoplight/prism-cli mock http-monitor.yaml</code></pre>
+                  <p class="field-hint">
+                    Default Prism URL is <span class="mono-num">http://localhost:4010</span>. Requires Node.js 24.18 or newer.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: ADD URL (POST /urls)                                         -->
+    <!-- =================================================================== -->
+    <div id="modal-add-url" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="add-modal-title" class="modal-title">Add Endpoint URL</h2>
+          <button type="button" class="icon-btn" data-close-modal="modal-add-url" aria-label="Close dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="add-url-form" class="modal-body" novalidate>
+          <div id="add-url-banner" class="notice" role="status" hidden></div>
+
+          <div class="form-group">
+            <label for="add-url-input" class="form-label">Endpoint URL</label>
+            <input
+              id="add-url-input"
+              type="url"
+              class="text-input mono-input"
+              placeholder="https://example.com/health"
+              required
+            />
+            <p class="field-hint">Must start with http:// or https:// (max 2048 characters).</p>
+            <p id="add-url-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-two-col">
+            <div class="form-group">
+              <label for="add-interval-input" class="form-label">Check Interval (seconds)</label>
+              <input
+                id="add-interval-input"
+                type="number"
+                class="text-input mono-input"
+                min="30"
+                max="300"
+                step="1"
+                value="60"
+                required
+              />
+              <p class="field-hint">Integer from 30 to 300.</p>
+              <p id="add-interval-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="add-threshold-input" class="form-label">Failure Threshold</label>
+              <input
+                id="add-threshold-input"
+                type="number"
+                class="text-input mono-input"
+                min="0"
+                max="100"
+                step="1"
+                value="3"
+                required
+              />
+              <p class="field-hint">Integer from 0 to 100.</p>
+              <p id="add-threshold-error" class="field-error" hidden></p>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-add-url">Cancel</button>
+            <button type="submit" id="add-url-submit" class="btn btn-primary">Register URL</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: EDIT MONITORING SETTINGS (PATCH /urls/{id})                  -->
+    <!-- =================================================================== -->
+    <div id="modal-edit-url" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="edit-modal-title" class="modal-title">Edit Monitoring Settings</h2>
+          <button type="button" class="icon-btn" data-close-modal="modal-edit-url" aria-label="Close dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="edit-url-form" class="modal-body" novalidate>
+          <div id="edit-url-banner" class="notice" role="status" hidden></div>
+
+          <div class="form-group">
+            <label for="edit-url-readonly" class="form-label">Endpoint URL (read-only)</label>
+            <input
+              id="edit-url-readonly"
+              type="text"
+              class="text-input mono-input readonly-input"
+              readonly
+              aria-readonly="true"
+            />
+            <p class="field-hint">Per API contract, the URL address itself cannot be modified.</p>
+          </div>
+
+          <div class="form-two-col">
+            <div class="form-group">
+              <label for="edit-interval-input" class="form-label">Check Interval (seconds)</label>
+              <input
+                id="edit-interval-input"
+                type="number"
+                class="text-input mono-input"
+                min="30"
+                max="300"
+                step="1"
+                required
+              />
+              <p class="field-hint">Integer from 30 to 300.</p>
+              <p id="edit-interval-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="edit-threshold-input" class="form-label">Failure Threshold</label>
+              <input
+                id="edit-threshold-input"
+                type="number"
+                class="text-input mono-input"
+                min="0"
+                max="100"
+                step="1"
+                required
+              />
+              <p class="field-hint">Integer from 0 to 100.</p>
+              <p id="edit-threshold-error" class="field-error" hidden></p>
+            </div>
+          </div>
+
+          <p class="field-hint">Threshold changes take effect on the next check without retroactive alerts.</p>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-edit-url">Cancel</button>
+            <button type="submit" id="edit-url-submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./src/js/app.js"></script>
+  </body>
+</html>
